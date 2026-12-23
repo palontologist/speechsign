@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: "script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://*.vercel.app https://*.cloudfunctions.net; img-src 'self' data:; style-src 'self' 'unsafe-inline';",
+            value: "script-src 'self' 'unsafe-inline' 'unsafe-eval'; connect-src 'self' https://*.vercel.app https://*.cloudfunctions.net https://api.sign-speak.com; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline';",
           },
         ],
       },

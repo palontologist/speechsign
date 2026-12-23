@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import RelayConsole from '@/components/RelayConsole';
 import { defineCustomElements } from 'pose-viewer/loader';
 
 export default function TranslationPage() {
@@ -10,6 +11,7 @@ export default function TranslationPage() {
   const [currentGloss, setCurrentGloss] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [lastOmiAt, setLastOmiAt] = useState<string | null>(null);
+  const [view, setView] = useState<'translate' | 'relay'>('relay');
   const lastOmiTranscriptRef = useRef<string | null>(null);
 
   const triggerOmiTranslation = useCallback(async (text: string) => {
@@ -82,10 +84,38 @@ export default function TranslationPage() {
         <div className="text-center mb-8 pt-6">
           <h1 className="text-4xl font-extrabold mb-2 text-blue-900">🤟 SpeechSign</h1>
           <p className="text-gray-600 max-w-2xl mx-auto">
-            Real-time speech-to-sign interpretation. Use it in a browser with your mic, or as a passive display for Omi transcripts.
+            Two-way sign conversation with Relay, plus speech-to-sign tools and Omi transcripts.
           </p>
         </div>
 
+        <div className="mb-6 flex justify-center gap-2" role="tablist" aria-label="SpeechSign modes">
+          <button
+            role="tab"
+            aria-selected={view === 'relay'}
+            onClick={() => setView('relay')}
+            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+              view === 'relay'
+                ? 'bg-blue-600 text-white'
+                : 'border border-gray-300 bg-white text-gray-700 hover:border-blue-400'
+            }`}
+          >
+            Two-way Relay
+          </button>
+          <button
+            role="tab"
+            aria-selected={view === 'translate'}
+            onClick={() => setView('translate')}
+            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+              view === 'translate'
+                ? 'bg-blue-600 text-white'
+                : 'border border-gray-300 bg-white text-gray-700 hover:border-blue-400'
+            }`}
+          >
+            Speech → Sign
+          </button>
+        </div>
+
+        {view === 'translate' && (
         <div className="grid gap-4 md:grid-cols-2 mb-6">
           <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
@@ -142,7 +172,9 @@ export default function TranslationPage() {
             </div>
           </div>
         </div>
+        )}
 
+        {view === 'translate' && (
         <div className="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-2xl flex flex-col items-center justify-center relative">
           {poseUrl ? (
             <>
@@ -164,6 +196,9 @@ export default function TranslationPage() {
             </div>
           )}
         </div>
+        )}
+
+        {view === 'relay' && <RelayConsole />}
       </div>
     </div>
   );

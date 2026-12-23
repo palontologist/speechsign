@@ -1,0 +1,497 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { usePhraseMemory } from '@/hooks/usePhraseMemory';
+import { useRelaySession, type RelayStatus } from '@/hooks/useRelaySession';
+import { ensureOverlayPermission, isAndroid, RelayOverlay } from '@/lib/relay/overlay';
+import { PHRASE_PACKS } from '@/lib/relay/packs';
+
+const STATUS_LABEL: Record<RelayStatus, string> = {
+  idle: 'offline',
+  connecting: 'connecting',
+  waiting: 'waiting room',
+  live: 'live',
+  error: 'error',
+};
+
+const STATUS_STYLE: Record<RelayStatus, string> = {
+  idle: 'bg-gray-100 text-gray-600',
+  connecting: 'bg-blue-100 text-blue-700',
+  waiting: 'bg-amber-100 text-amber-800',
+  live: 'bg-green-100 text-green-700',
+  error: 'bg-red-100 text-red-700',
+};
+
+type DocumentPipApi = {
+  requestWindow(options?: { width?: number; height?: number }): Promise<Window>;
+};
+
+function documentPip(): DocumentPipApi | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return (window as unknown as { documentPictureInPicture?: DocumentPipApi })
+    .documentPictureInPicture;
+}
+
+const FLOAT_CSS = `
+  :root { color-scheme: dark; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:#0a0f1e; color:#f3f5fb; display:flex; flex-direction:column; height:100vh; }
+  header { display:flex; justify-content:space-between; padding:10px 14px; border-bottom:1px solid #263356; font-size:12px; font-weight:700; letter-spacing:.04em; color:#9aa8c7; }
+  #pip-signed { flex:1; margin:0; padding:14px; font-size:22px; font-weight:700; line-height:1.3; overflow:auto; }
+  #pip-spoken { margin:0; padding:0 14px 12px; font-size:14px; color:#5eead4; min-height:1.5em; }
+  #pip-sign { margin:0 14px 14px; padding:14px; border:0; border-radius:12px; background:#ffcf5c; color:#241800; font-weight:800; font-size:16px; }
+  #pip-sign:disabled { opacity:.45; }
+`;
+
+const FLOAT_BODY = `
+<header><span>Relay</span><span id="pip-status">offline</span></header>
+<p id="pip-signed">Waiting...</p>
+<p id="pip-spoken"></p>
+<button id="pip-sign" disabled>Hold to sign</button>
+`;
+
+type FloatData = {
+  signedText: string;
+  spokenText: string;
+  status: RelayStatus;
+  admitted: boolean;
+  autoTrigger: boolean;
+  signing: boolean;
+};
+
+function syncFloat(win: Window, data: FloatData) {
+  const doc = win.document;
+  const signed = doc.getElementById('pip-signed');
+  const spoken = doc.getElementById('pip-spoken');
+  const status = doc.getElementById('pip-status');
+  const sign = doc.getElementById('pip-sign') as HTMLButtonElement | null;
+  if (signed) signed.textContent = data.signedText || 'Waiting...';
+  if (spoken) spoken.textContent = data.spokenText;
+  if (status) status.textContent = STATUS_LABEL[data.status];
+  if (sign) {
+    sign.disabled = !data.admitted || data.autoTrigger;
+    sign.textContent = data.signing ? 'Signing - release' : 'Hold to sign';
+  }
+}
+
+function Pack({
+  name,
+  phrases,
+  onPick,
+}: {
+  name: string;
+  phrases: string[];
+  onPick: (text: string) => void;
+}) {
+  return (
+    <div>
+      <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-gray-500">
+        {name}
+      </h4>
+      <div className="flex flex-wrap gap-2">
+        {phrases.map((phrase) => (
+          <button
+            key={phrase}
+            type="button"
+            onClick={() => onPick(phrase)}
+            className="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-left text-sm font-medium text-gray-800 transition-colors hover:border-blue-500 hover:text-blue-700"
+            title="Plays from phrase memory: no sign recognition needed"
+          >
+            {phrase}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function RelayConsole() {
+  const [autoSpeak, setAutoSpeak] = useState(true);
+  const [avatarEnabled, setAvatarEnabled] = useState(true);
+  const [voice, setVoice] = useState('default-female');
+  const [callMode, setCallMode] = useState(false);
+
+  const relay = useRelaySession({ autoSpeak, avatarEnabled, voice });
+  const { stats, recents, remember, recordHit } = usePhraseMemory();
+
+  const cameraRef = useRef<HTMLVideoElement | null>(null);
+  const avatarRef = useRef<HTMLVideoElement | null>(null);
+  const pipRef = useRef<Window | null>(null);
+  const [floatNote, setFloatNote] = useState('');
+  const [overlayOn, setOverlayOn] = useState(false);
+
+  // The overlay listener is registered once; this ref keeps it using the
+  // latest session callbacks without re-subscribing every render.
+  const relayRef = useRef(relay);
+  useEffect(() => {
+    relayRef.current = relay;
+  });
+
+  useEffect(() => {
+    if (cameraRef.current) cameraRef.current.srcObject = relay.cameraStream;
+  }, [relay.cameraStream]);
+
+  useEffect(() => {
+    if (avatarRef.current) avatarRef.current.srcObject = relay.avatarStream;
+  }, [relay.avatarStream]);
+
+  // Anything recognized (or replayed from the phrasebook) joins local memory.
+  useEffect(() => {
+    const text = relay.signedText;
+    if (!text || text === '...') return;
+    const timer = window.setTimeout(() => remember(text), 1200);
+    return () => window.clearTimeout(timer);
+  }, [relay.signedText, remember]);
+
+  // Mirror the conversation into the always-on-top window while it is open.
+  useEffect(() => {
+    const win = pipRef.current;
+    if (!win || win.closed) return;
+    syncFloat(win, {
+      signedText: relay.signedText,
+      spokenText: relay.spokenText,
+      status: relay.status,
+      admitted: relay.admitted,
+      autoTrigger: relay.autoTrigger,
+      signing: relay.signing,
+    });
+  }, [
+    relay.signedText,
+    relay.spokenText,
+    relay.status,
+    relay.admitted,
+    relay.autoTrigger,
+    relay.signing,
+  ]);
+
+  // Android floating overlay: mirror captions and wire its controls back.
+  useEffect(() => {
+    if (!isAndroid()) return;
+    let disposed = false;
+    let handle: { remove: () => Promise<void> } | null = null;
+    RelayOverlay.addListener('overlayEvent', (data) => {
+      if (data.event === 'signStart') relayRef.current.startSigning();
+      if (data.event === 'signStop') relayRef.current.stopSigning();
+    })
+      .then((h) => {
+        if (disposed) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {
+        // overlay plugin is only present in the native Android build
+      });
+    return () => {
+      disposed = true;
+      if (handle) void handle.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!overlayOn) return;
+    void RelayOverlay.update({
+      signedText: relay.signedText,
+      spokenText: relay.spokenText,
+      status: STATUS_LABEL[relay.status],
+    });
+  }, [overlayOn, relay.signedText, relay.spokenText, relay.status]);
+
+  useEffect(
+    () => () => {
+      if (isAndroid()) void RelayOverlay.hide();
+    },
+    [],
+  );
+
+  async function toggleOverlay() {
+    if (!isAndroid()) {
+      setFloatNote('The floating overlay is Android-only; use Float window on desktop.');
+      return;
+    }
+    if (overlayOn) {
+      await RelayOverlay.hide();
+      setOverlayOn(false);
+      return;
+    }
+    if (!relay.admitted) {
+      setFloatNote('Start Relay first.');
+      return;
+    }
+    try {
+      const granted = await ensureOverlayPermission();
+      if (!granted) {
+        setFloatNote('Allow "Display over other apps" to use the overlay.');
+        return;
+      }
+      await RelayOverlay.show({
+        signedText: relay.signedText,
+        spokenText: relay.spokenText,
+        status: STATUS_LABEL[relay.status],
+      });
+      setOverlayOn(true);
+      setFloatNote('');
+    } catch {
+      setFloatNote('The Android overlay is available in the native app build.');
+    }
+  }
+
+  function floatApp() {
+    if (isAndroid()) void toggleOverlay();
+    else void openFloat();
+  }
+
+  async function openFloat() {
+    const api = documentPip();
+    if (!api) {
+      setFloatNote('Floating needs Chrome, Edge or Firefox on desktop.');
+      return;
+    }
+    setFloatNote('');
+    const win = await api.requestWindow({ width: 420, height: 320 });
+    pipRef.current = win;
+    win.document.title = 'Relay';
+    const style = win.document.createElement('style');
+    style.textContent = FLOAT_CSS;
+    win.document.head.appendChild(style);
+    win.document.body.innerHTML = FLOAT_BODY;
+    const signBtn = win.document.getElementById('pip-sign');
+    signBtn?.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      relay.startSigning();
+    });
+    signBtn?.addEventListener('pointerup', relay.stopSigning);
+    signBtn?.addEventListener('pointercancel', relay.stopSigning);
+    syncFloat(win, {
+      signedText: relay.signedText,
+      spokenText: relay.spokenText,
+      status: relay.status,
+      admitted: relay.admitted,
+      autoTrigger: relay.autoTrigger,
+      signing: relay.signing,
+    });
+    win.addEventListener('pagehide', () => {
+      pipRef.current = null;
+    });
+  }
+
+  const pick = (text: string) => {
+    recordHit();
+    remember(text);
+    relay.playPhrase(text);
+  };
+
+  const active = relay.status !== 'idle' && relay.status !== 'error';
+
+  return (
+    <section className={`mt-8 ${callMode ? 'mx-auto max-w-2xl' : ''}`}>
+      <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-bold text-blue-800">Two-way Relay</h2>
+            <span
+              className={`rounded-full px-2 py-1 text-xs font-semibold ${
+                relay.mock ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
+              }`}
+            >
+              {relay.mock ? 'Mock mode' : 'Sign-Speak IRIS 5'}
+            </span>
+            <span
+              className={`rounded-full px-2 py-1 text-xs font-semibold ${STATUS_STYLE[relay.status]}`}
+            >
+              {STATUS_LABEL[relay.status]}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={floatApp}
+              title="Float over other apps: Android overlay in the native build, always-on-top window on desktop"
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-gray-500"
+            >
+              {overlayOn ? 'Hide overlay' : 'Float'}
+            </button>
+            {floatNote && <span className="text-xs text-gray-500">{floatNote}</span>}
+            <button
+              type="button"
+              onClick={() => setCallMode((v) => !v)}
+              aria-pressed={callMode}
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-gray-500"
+            >
+              {callMode ? 'Exit call mode' : 'Call mode'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void (active ? relay.disconnect() : relay.connect())}
+              className={`rounded-lg px-5 py-2 text-sm font-semibold text-white transition-colors ${
+                active ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-600 hover:bg-blue-700'
+              }`}
+            >
+              {active ? 'Stop' : 'Start'}
+            </button>
+          </div>
+        </div>
+
+        {relay.error && (
+          <p
+            role="alert"
+            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
+            {relay.error}
+          </p>
+        )}
+
+        <div className={`grid gap-4 ${callMode ? '' : 'md:grid-cols-2'}`}>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="font-bold text-amber-900">You sign</h3>
+              <span className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+                {relay.signing ? 'signing' : relay.admitted ? 'ready' : 'idle'}
+              </span>
+            </div>
+            <div className="relative aspect-video overflow-hidden rounded-lg bg-black">
+              <video
+                ref={cameraRef}
+                autoPlay
+                muted
+                playsInline
+                className="h-full w-full object-cover"
+              />
+              {relay.avatarStream && (
+                <video
+                  ref={avatarRef}
+                  autoPlay
+                  muted
+                  playsInline
+                  className="absolute bottom-2 right-2 aspect-[3/4] w-2/5 max-w-[160px] rounded-md border-2 border-teal-400 bg-black object-cover"
+                />
+              )}
+              {!relay.cameraStream && (
+                <div className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-white/60">
+                  Camera starts when you press Start
+                </div>
+              )}
+            </div>
+            <p
+              aria-live="polite"
+              className={`mt-3 min-h-[3rem] rounded-lg border border-dashed border-amber-300 bg-white/70 p-3 font-semibold text-gray-900 ${
+                callMode ? 'text-xl' : ''
+              }`}
+            >
+              {relay.signedText || 'Waiting...'}
+            </p>
+            <button
+              type="button"
+              disabled={!relay.admitted || relay.autoTrigger}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // pointer capture is a nicety, not required
+                }
+                relay.startSigning();
+              }}
+              onPointerUp={relay.stopSigning}
+              onPointerCancel={relay.stopSigning}
+              onKeyDown={(e) => {
+                if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                  e.preventDefault();
+                  relay.startSigning();
+                }
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') relay.stopSigning();
+              }}
+              className={`mt-3 w-full touch-none select-none rounded-xl px-4 py-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                relay.signing
+                  ? 'bg-teal-400 text-teal-950'
+                  : 'bg-amber-300 text-amber-950 hover:bg-amber-200'
+              }`}
+            >
+              {relay.autoTrigger
+                ? 'Listening for signs...'
+                : relay.signing
+                  ? 'Signing - release to send'
+                  : 'Hold to sign'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="font-bold text-teal-900">They speak</h3>
+              <span className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+                {relay.usageSeconds ? `${relay.usageSeconds.toFixed(1)} s API` : '0 s API'}
+              </span>
+            </div>
+            <p
+              aria-live="polite"
+              className={`min-h-[8rem] rounded-lg border border-dashed border-teal-300 bg-white/70 p-3 font-semibold text-gray-900 ${
+                callMode ? 'text-3xl' : 'text-2xl'
+              }`}
+            >
+              {relay.spokenText || 'Waiting for speech...'}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700">
+              <label className="flex items-center gap-2 font-medium">
+                Voice
+                <select
+                  value={voice}
+                  onChange={(e) => setVoice(e.target.value)}
+                  className="rounded-md border border-gray-300 bg-white px-2 py-1.5"
+                >
+                  <option value="default-female">Female</option>
+                  <option value="default-male">Male</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={autoSpeak}
+                  onChange={(e) => setAutoSpeak(e.target.checked)}
+                  className="h-4 w-4 accent-teal-600"
+                />
+                Auto-speak
+              </label>
+              <label className="flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={avatarEnabled}
+                  onChange={(e) => setAvatarEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-teal-600"
+                />
+                Avatar
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {!callMode && (
+          <div className="mt-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-bold text-gray-800">Muscle-memory phrasebook</h3>
+              <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
+                {stats.hits} hits &middot; ~{stats.secondsSaved.toFixed(0)} s of
+                recognition avoided
+              </span>
+            </div>
+            <p className="mb-3 text-sm text-gray-500">
+              Cached phrases are spoken directly: no recognition runs, so they work offline
+              and cost no API seconds.
+            </p>
+            <div className="space-y-3">
+              {recents.length > 0 && (
+                <Pack name="Recent" phrases={recents} onPick={pick} />
+              )}
+              {PHRASE_PACKS.map((pack) => (
+                <Pack
+                  key={pack.id}
+                  name={pack.name}
+                  phrases={pack.phrases}
+                  onPick={pick}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -55,6 +55,8 @@ Most accessibility tools are one-way. SpeechSign creates a bidirectional bridge:
    ```env
    TURSO_DATABASE_URL="your_url"
    TURSO_AUTH_TOKEN="your_token"
+   SIGN_SPEAK_API_KEY="s8k_sk_..."   # optional: enables live Two-way Relay mode (IRIS also accepted)
+   SIGN_SPEAK_BETA=""                # optional: slr-continuous,sign-activity-detection
    ```
 
 3. **Run the App**
@@ -68,6 +70,37 @@ Most accessibility tools are one-way. SpeechSign creates a bidirectional bridge:
 3. Set the Trigger to: `Transcript Segment Processed`.
 
 ---
+
+## 🔁 Two-way Relay mode
+
+The **Two-way Relay** tab adds a live conversation loop through the
+[Sign-Speak](https://docs.sign-speak.com) API:
+
+- **You sign** → camera → Sign-Speak `slr` → English text → text-to-speech
+- **They speak** → mic → Sign-Speak `asr` → English text → optional signing avatar (`slg`)
+
+Both directions share one realtime WebRTC session (`/api/signspeak/session`
+mints a short-lived client secret; the key stays server-side). The
+**muscle-memory phrasebook** plays common phrases directly without running
+recognition, so they cost no API seconds and keep working offline; hits and
+avoided recognition seconds are tracked locally.
+
+Without `SIGN_SPEAK_API_KEY` the tab runs in clearly-labelled mock mode, so the
+UI and phrase cache can be tested offline.
+
+### Floating over other apps
+
+- **Desktop:** the **Float** button opens an always-on-top Document
+  Picture-in-Picture window (Chrome, Edge or Firefox) that stays above Zoom,
+  Meet or any other app.
+- **Android:** the Capacitor shell in `android/` adds a native floating overlay
+  (bubble that expands into live captions with hold-to-sign controls). Build it
+  with `RELAY_WEB_URL=<your deploy URL> npx cap sync android` and
+  `cd android && ./gradlew assembleDebug`; see [docs/mobile.md](docs/mobile.md).
+
+The overlay is display-first during someone else's call: Android gives the call
+app priority over the microphone, so Relay cannot listen while Zoom/Meet owns
+the call. See [docs/mobile.md](docs/mobile.md) for the full platform matrix.
 
 ## 📈 Roadmap
 - [ ] **Custom Sign Tuning**: Implementing LoRA fine-tuning on LocateAnything for specific regional sign dialects.
