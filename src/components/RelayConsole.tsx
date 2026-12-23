@@ -491,6 +491,39 @@ export default function RelayConsole() {
             </div>
           </div>
         )}
+
+        {!callMode && (
+          <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-bold text-gray-800">Android overlay app</h3>
+                <p className="text-sm text-gray-600">
+                  Install the APK, allow &ldquo;Display over other apps&rdquo;, then press{' '}
+                  <strong>Float</strong> in Relay.
+                </p>
+              </div>
+              <a
+                href="/relay-android.apk"
+                download
+                className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+              >
+                Download APK
+              </a>
+            </div>
+            <ol className="mt-3 list-inside list-decimal space-y-1 text-sm text-gray-600">
+              <li>Download and open the APK (allow install from this source if asked).</li>
+              <li>
+                Open Relay, start a session, press <strong>Float</strong>, and grant
+                &ldquo;Display over other apps&rdquo;.
+              </li>
+              <li>The bubble stays above Zoom, Meet or any other app; tap it for captions.</li>
+            </ol>
+            <p className="mt-2 text-xs text-gray-500">
+              No Android phone? Use <strong>Float</strong> on desktop (Picture-in-Picture) or
+              open Relay on a second device.
+            </p>
+          </div>
+        )}
       </div>
     </section>
   );
