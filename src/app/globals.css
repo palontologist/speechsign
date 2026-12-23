@@ -1,26 +1,141 @@
 @import "tailwindcss";
 
+/* Semantic tokens (Apple web tokens via apple-design skill `tokens.md`):
+   grouped background + cell surfaces, label/label-2 text, accent fills that
+   reach 4.5:1 with white text. Dark values swap under prefers-color-scheme.
+   OS-Portfolio rule: components use mapped names (bg-surface, text-fg-2),
+   never raw var() in classes. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --page: #f2f2f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --fg: #000000;
+  --fg-2: rgba(60, 60, 67, 0.73);
+  --line: rgba(60, 60, 67, 0.18);
+  --line-strong: rgba(60, 60, 67, 0.36);
+  --accent: #007aff;
+  --accent-fill: #0071ec;
+  --accent-text: #0062ce;
+  --accent-tint: #e8f2fe;
+  --danger-fill: #de332a;
+  --danger-tint: #fdecea;
+  --danger-text: #b3261e;
+  --warning-tint: #fdf3e0;
+  --warning-text: #8a5a00;
+  --success-tint: #e6f6ec;
+  --success-text: #1d7a33;
+  --sign: #b7791f;
+  --sign-text: #8a5a00;
+  --sign-btn: #ffc93c;
+  --on-sign: #3a2703;
+  --speech: #0e7c86;
+  --speech-text: #0b6b74;
+  --speech-btn: #2dd4bf;
+  --on-speech: #052b24;
+  --segment-track: rgba(118, 118, 128, 0.12);
+  --segment-selected: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --page: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --fg: #ffffff;
+    --fg-2: rgba(235, 235, 245, 0.6);
+    --line: rgba(84, 84, 88, 0.45);
+    --line-strong: rgba(235, 235, 245, 0.25);
+    --accent: #0a84ff;
+    --accent-fill: #0974df;
+    --accent-text: #3f9eff;
+    --accent-tint: #0b2c52;
+    --danger-fill: #d83b31;
+    --danger-tint: #3d1712;
+    --danger-text: #ff8a80;
+    --warning-tint: #3a2d10;
+    --warning-text: #ffb340;
+    --success-tint: #12321e;
+    --success-text: #30d158;
+    --sign: #ffcf5c;
+    --sign-text: #ffcf5c;
+    --sign-btn: #ffcf5c;
+    --speech: #5eead4;
+    --speech-text: #5eead4;
+    --segment-track: rgba(118, 118, 128, 0.24);
+    --segment-selected: #636366;
   }
 }
 
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-accent-text: var(--accent-text);
+  --color-accent-tint: var(--accent-tint);
+  --color-danger-fill: var(--danger-fill);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-text: var(--danger-text);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-text: var(--warning-text);
+  --color-success-tint: var(--success-tint);
+  --color-success-text: var(--success-text);
+  --color-sign: var(--sign);
+  --color-sign-text: var(--sign-text);
+  --color-sign-btn: var(--sign-btn);
+  --color-on-sign: var(--on-sign);
+  --color-speech: var(--speech);
+  --color-speech-text: var(--speech-text);
+  --color-speech-btn: var(--speech-btn);
+  --color-on-speech: var(--on-speech);
+  --color-segment-track: var(--segment-track);
+  --color-segment-selected: var(--segment-selected);
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-fill);
+  color: #ffffff;
+}
+
+/* One quiet entrance (OS-Portfolio spring ease). Tool UX: brief and rare. */
+@keyframes relay-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.relay-enter {
+  animation: relay-fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .relay-enter {
+    animation: none;
+  }
 }

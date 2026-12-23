@@ -15,11 +15,11 @@ const STATUS_LABEL: Record<RelayStatus, string> = {
 };
 
 const STATUS_STYLE: Record<RelayStatus, string> = {
-  idle: 'bg-gray-100 text-gray-600',
-  connecting: 'bg-blue-100 text-blue-700',
-  waiting: 'bg-amber-100 text-amber-800',
-  live: 'bg-green-100 text-green-700',
-  error: 'bg-red-100 text-red-700',
+  idle: 'bg-surface-2 text-fg-2',
+  connecting: 'bg-accent-tint text-accent-text',
+  waiting: 'bg-warning-tint text-warning-text',
+  live: 'bg-success-tint text-success-text',
+  error: 'bg-danger-tint text-danger-text',
 };
 
 type DocumentPipApi = {
@@ -84,7 +84,7 @@ function Pack({
 }) {
   return (
     <div>
-      <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-gray-500">
+      <h4 className="mb-1 text-xs font-bold uppercase tracking-wider text-fg-2">
         {name}
       </h4>
       <div className="flex flex-wrap gap-2">
@@ -93,7 +93,7 @@ function Pack({
             key={phrase}
             type="button"
             onClick={() => onPick(phrase)}
-            className="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-left text-sm font-medium text-gray-800 transition-colors hover:border-blue-500 hover:text-blue-700"
+            className="min-h-[44px] rounded-full border border-line bg-surface-2 px-4 py-2.5 text-left text-sm font-medium text-fg transition-colors hover:border-accent hover:text-accent-text"
             title="Plays from phrase memory: no sign recognition needed"
           >
             {phrase}
@@ -281,14 +281,19 @@ export default function RelayConsole() {
   const active = relay.status !== 'idle' && relay.status !== 'error';
 
   return (
-    <section className={`mt-8 ${callMode ? 'mx-auto max-w-2xl' : ''}`}>
-      <div className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
+    <section
+      id="panel-relay"
+      role="tabpanel"
+      aria-labelledby="tab-relay"
+      className={`relay-enter mt-8 ${callMode ? 'mx-auto max-w-2xl' : ''}`}
+    >
+      <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-blue-800">Two-way Relay</h2>
+            <h2 className="text-lg font-bold tracking-tight text-fg">Two-way Relay</h2>
             <span
               className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                relay.mock ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'
+                relay.mock ? 'bg-warning-tint text-warning-text' : 'bg-accent-tint text-accent-text'
               }`}
             >
               {relay.mock ? 'Mock mode' : 'Sign-Speak IRIS 5'}
@@ -304,27 +309,27 @@ export default function RelayConsole() {
               type="button"
               onClick={floatApp}
               title="Float over other apps: Android overlay in the native build, always-on-top window on desktop"
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-gray-500"
+              className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
             >
-              {overlayOn ? 'Hide overlay' : 'Float'}
+              {overlayOn ? 'Hide overlay' : 'Float captions'}
             </button>
-            {floatNote && <span className="text-xs text-gray-500">{floatNote}</span>}
+            {floatNote && <span className="text-xs text-fg-2">{floatNote}</span>}
             <button
               type="button"
               onClick={() => setCallMode((v) => !v)}
               aria-pressed={callMode}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:border-gray-500"
+              className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
             >
               {callMode ? 'Exit call mode' : 'Call mode'}
             </button>
             <button
               type="button"
               onClick={() => void (active ? relay.disconnect() : relay.connect())}
-              className={`rounded-lg px-5 py-2 text-sm font-semibold text-white transition-colors ${
-                active ? 'bg-red-500 hover:bg-red-600' : 'bg-blue-600 hover:bg-blue-700'
+              className={`min-h-[44px] rounded-lg px-5 text-sm font-semibold text-white transition-all ${
+                active ? 'bg-danger-fill hover:brightness-110' : 'bg-accent-fill hover:brightness-110'
               }`}
             >
-              {active ? 'Stop' : 'Start'}
+              {active ? 'End conversation' : 'Start conversation'}
             </button>
           </div>
         </div>
@@ -332,17 +337,17 @@ export default function RelayConsole() {
         {relay.error && (
           <p
             role="alert"
-            className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            className="mb-4 rounded-lg border border-line bg-danger-tint px-3 py-2 text-sm text-danger-text"
           >
             {relay.error}
           </p>
         )}
 
         <div className={`grid gap-4 ${callMode ? '' : 'md:grid-cols-2'}`}>
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="rounded-xl border border-line border-t-4 border-t-sign bg-surface p-4">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-bold text-amber-900">You sign</h3>
-              <span className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+              <h3 className="font-bold text-fg">You sign</h3>
+              <span className="text-xs font-semibold uppercase tracking-wide text-sign-text">
                 {relay.signing ? 'signing' : relay.admitted ? 'ready' : 'idle'}
               </span>
             </div>
@@ -360,7 +365,7 @@ export default function RelayConsole() {
                   autoPlay
                   muted
                   playsInline
-                  className="absolute bottom-2 right-2 aspect-[3/4] w-2/5 max-w-[160px] rounded-md border-2 border-teal-400 bg-black object-cover"
+                  className="absolute bottom-2 right-2 aspect-[3/4] w-2/5 max-w-[160px] rounded-md border-2 border-line-strong bg-black object-cover"
                 />
               )}
               {!relay.cameraStream && (
@@ -371,7 +376,7 @@ export default function RelayConsole() {
             </div>
             <p
               aria-live="polite"
-              className={`mt-3 min-h-[3rem] rounded-lg border border-dashed border-amber-300 bg-white/70 p-3 font-semibold text-gray-900 ${
+              className={`mt-3 min-h-[3rem] rounded-lg border border-dashed border-line-strong bg-surface-2 p-3 font-semibold text-fg ${
                 callMode ? 'text-xl' : ''
               }`}
             >
@@ -379,6 +384,7 @@ export default function RelayConsole() {
             </p>
             <button
               type="button"
+              aria-pressed={relay.signing}
               disabled={!relay.admitted || relay.autoTrigger}
               onPointerDown={(e) => {
                 e.preventDefault();
@@ -400,10 +406,10 @@ export default function RelayConsole() {
               onKeyUp={(e) => {
                 if (e.key === ' ' || e.key === 'Enter') relay.stopSigning();
               }}
-              className={`mt-3 w-full touch-none select-none rounded-xl px-4 py-4 text-base font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`mt-3 min-h-[62px] w-full touch-none select-none rounded-xl px-4 py-4 text-base font-bold transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
                 relay.signing
-                  ? 'bg-teal-400 text-teal-950'
-                  : 'bg-amber-300 text-amber-950 hover:bg-amber-200'
+                  ? 'bg-speech-btn text-on-speech shadow-sm'
+                  : 'bg-sign-btn text-on-sign hover:brightness-105'
               }`}
             >
               {relay.autoTrigger
@@ -414,28 +420,28 @@ export default function RelayConsole() {
             </button>
           </div>
 
-          <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
+          <div className="rounded-xl border border-line border-t-4 border-t-speech bg-surface p-4">
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="font-bold text-teal-900">They speak</h3>
-              <span className="text-xs font-semibold uppercase tracking-wide text-teal-700">
+              <h3 className="font-bold text-fg">They speak</h3>
+              <span className="text-xs font-semibold uppercase tracking-wide text-speech-text">
                 {relay.usageSeconds ? `${relay.usageSeconds.toFixed(1)} s API` : '0 s API'}
               </span>
             </div>
             <p
               aria-live="polite"
-              className={`min-h-[8rem] rounded-lg border border-dashed border-teal-300 bg-white/70 p-3 font-semibold text-gray-900 ${
+              className={`min-h-[8rem] rounded-lg border border-dashed border-line-strong bg-surface-2 p-3 font-semibold text-fg ${
                 callMode ? 'text-3xl' : 'text-2xl'
               }`}
             >
               {relay.spokenText || 'Waiting for speech...'}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-700">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-2">
               <label className="flex items-center gap-2 font-medium">
                 Voice
                 <select
                   value={voice}
                   onChange={(e) => setVoice(e.target.value)}
-                  className="rounded-md border border-gray-300 bg-white px-2 py-1.5"
+                  className="min-h-[44px] rounded-md border border-line bg-surface-2 px-2 py-1.5 text-fg"
                 >
                   <option value="default-female">Female</option>
                   <option value="default-male">Male</option>
@@ -446,7 +452,7 @@ export default function RelayConsole() {
                   type="checkbox"
                   checked={autoSpeak}
                   onChange={(e) => setAutoSpeak(e.target.checked)}
-                  className="h-4 w-4 accent-teal-600"
+                  className="h-5 w-5 accent-accent"
                 />
                 Auto-speak
               </label>
@@ -455,7 +461,7 @@ export default function RelayConsole() {
                   type="checkbox"
                   checked={avatarEnabled}
                   onChange={(e) => setAvatarEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-teal-600"
+                  className="h-5 w-5 accent-accent"
                 />
                 Avatar
               </label>
@@ -466,13 +472,13 @@ export default function RelayConsole() {
         {!callMode && (
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold text-gray-800">Muscle-memory phrasebook</h3>
-              <span className="rounded-full bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-600">
+              <h3 className="font-bold tracking-tight text-fg">Muscle-memory phrasebook</h3>
+              <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-fg-2">
                 {stats.hits} hits &middot; ~{stats.secondsSaved.toFixed(0)} s of
                 recognition avoided
               </span>
             </div>
-            <p className="mb-3 text-sm text-gray-500">
+            <p className="mb-3 text-sm text-fg-2">
               Cached phrases are spoken directly: no recognition runs, so they work offline
               and cost no API seconds.
             </p>
@@ -493,33 +499,33 @@ export default function RelayConsole() {
         )}
 
         {!callMode && (
-          <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4">
+          <div className="mt-5 rounded-xl border border-line bg-surface-2 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-bold text-gray-800">Android overlay app</h3>
-                <p className="text-sm text-gray-600">
+                <h3 className="font-bold tracking-tight text-fg">Android overlay app</h3>
+                <p className="text-sm text-fg-2">
                   Install the APK, allow &ldquo;Display over other apps&rdquo;, then press{' '}
-                  <strong>Float</strong> in Relay.
+                  <strong>Float captions</strong> in Relay.
                 </p>
               </div>
               <a
                 href="/relay-android.apk"
                 download
-                className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-accent-fill px-5 text-sm font-semibold text-white transition-all hover:brightness-110"
               >
                 Download APK
               </a>
             </div>
-            <ol className="mt-3 list-inside list-decimal space-y-1 text-sm text-gray-600">
+            <ol className="mt-3 list-inside list-decimal space-y-1 text-sm text-fg-2">
               <li>Download and open the APK (allow install from this source if asked).</li>
               <li>
-                Open Relay, start a session, press <strong>Float</strong>, and grant
+                Open Relay, start a session, press <strong>Float captions</strong>, and grant
                 &ldquo;Display over other apps&rdquo;.
               </li>
               <li>The bubble stays above Zoom, Meet or any other app; tap it for captions.</li>
             </ol>
-            <p className="mt-2 text-xs text-gray-500">
-              No Android phone? Use <strong>Float</strong> on desktop (Picture-in-Picture) or
+            <p className="mt-2 text-xs text-fg-2">
+              No Android phone? Use <strong>Float captions</strong> on desktop (Picture-in-Picture) or
               open Relay on a second device.
             </p>
           </div>

@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       const body = await req.json();
       console.log('[Omi Webhook] Received JSON payload:', JSON.stringify(body, null, 2));
       
-      let transcript = 
+      const transcript = 
         body.transcript || 
         body.text || 
         body.segment?.text || 
@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json({ success: true });
-    } catch (jsonError) {
+    } catch {
       // If it's not JSON and not a known audio type, treat as generic binary
       await db.insert(translations).values({
         transcript: `[UNKNOWN BINARY DATA RECEIVED]`,

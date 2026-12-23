@@ -79,96 +79,111 @@ export default function TranslationPage() {
   };
 
   return (
-    <div className="flex flex-col items-center min-h-screen p-4 bg-gray-100 text-gray-900">
+    <div className="flex min-h-screen flex-col items-center bg-page p-4 text-fg">
       <div className="w-full max-w-5xl">
-        <div className="text-center mb-8 pt-6">
-          <h1 className="text-4xl font-extrabold mb-2 text-blue-900">🤟 SpeechSign</h1>
-          <p className="text-gray-600 max-w-2xl mx-auto">
-            Two-way sign conversation with Relay, plus speech-to-sign tools and Omi transcripts.
+        <div className="mb-8 pt-6 text-center">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-fg-2">
+            SpeechSign
+          </p>
+          <h1 className="mb-2 text-4xl font-bold tracking-tight">Two-way sign conversation</h1>
+          <p className="mx-auto max-w-2xl text-fg-2">
+            Deaf people sign, but most hearing people can&apos;t understand them. Relay bridges both
+            ways — plus speech-to-sign tools and Omi transcripts.
           </p>
         </div>
 
-        <div className="mb-6 flex justify-center gap-2" role="tablist" aria-label="SpeechSign modes">
+        <div
+          className="mx-auto mb-6 flex w-fit max-w-full gap-1 rounded-full bg-segment-track p-1"
+          role="tablist"
+          aria-label="SpeechSign modes"
+        >
           <button
+            id="tab-relay"
             role="tab"
             aria-selected={view === 'relay'}
+            aria-controls="panel-relay"
             onClick={() => setView('relay')}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-full px-5 text-sm font-semibold transition-all ${
               view === 'relay'
-                ? 'bg-blue-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700 hover:border-blue-400'
+                ? 'bg-segment-selected text-fg shadow-sm'
+                : 'text-fg-2 hover:text-fg'
             }`}
           >
             Two-way Relay
           </button>
           <button
+            id="tab-translate"
             role="tab"
             aria-selected={view === 'translate'}
+            aria-controls="panel-translate"
             onClick={() => setView('translate')}
-            className={`rounded-full px-5 py-2 text-sm font-semibold transition-colors ${
+            className={`min-h-[44px] rounded-full px-5 text-sm font-semibold transition-all ${
               view === 'translate'
-                ? 'bg-blue-600 text-white'
-                : 'border border-gray-300 bg-white text-gray-700 hover:border-blue-400'
+                ? 'bg-segment-selected text-fg shadow-sm'
+                : 'text-fg-2 hover:text-fg'
             }`}
           >
             Speech → Sign
           </button>
         </div>
 
+        <div id="panel-translate" role="tabpanel" aria-labelledby="tab-translate" hidden={view !== 'translate'}>
         {view === 'translate' && (
         <div className="grid gap-4 md:grid-cols-2 mb-6">
-          <div className="bg-white border border-blue-200 rounded-2xl p-5 shadow-sm">
+          <div className="border border-line bg-surface rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold text-blue-800">Omi App Mode</h2>
-              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${lastOmiAt ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+              <h2 className="text-lg font-bold text-fg">Omi App Mode</h2>
+              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${lastOmiAt ? 'bg-success-tint text-success-text' : 'bg-surface-2 text-fg-2'}`}>
                 {lastOmiAt ? `Last transcript: ${lastOmiAt}` : 'Waiting for transcript'}
               </span>
             </div>
-            <p className="text-sm text-gray-700 mb-3">
+            <p className="text-sm text-fg-2 mb-3">
               Best for the Omi integration. Omi captures speech and sends transcripts to SpeechSign. This page only displays the sign avatar — no web mic permission needed here.
             </p>
-            <ol className="text-sm text-gray-700 space-y-1 list-decimal list-inside">
-              <li>Install SpeechSign from the <a href="https://app.omi.me/my-apps/01KWRHPZCB704KG9W0RF2ZMDS2" target="_blank" rel="noreferrer" className="underline text-blue-800 font-medium">Omi App Store</a>.</li>
-              <li>Set Webhook URL to <code className="bg-gray-100 px-1 rounded font-mono text-xs">https://speechsign.vercel.app/api/omi/interpret</code>.</li>
+            <ol className="text-sm text-fg-2 space-y-1 list-decimal list-inside">
+              <li>Install SpeechSign from the <a href="https://app.omi.me/my-apps/01KWRHPZCB704KG9W0RF2ZMDS2" target="_blank" rel="noreferrer" className="font-medium text-accent-text underline">Omi App Store</a>.</li>
+              <li>Set Webhook URL to <code className="bg-surface-2 px-1 rounded font-mono text-xs">https://speechsign.vercel.app/api/omi/interpret</code>.</li>
               <li>Set Trigger to <span className="font-mono font-semibold">Transcript Segment Processed</span>.</li>
               <li>Start recording/live listen in Omi; keep this page open to see signs.</li>
             </ol>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm">
+          <div className="border border-line bg-surface rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-lg font-bold text-gray-800">Browser Mic Mode</h2>
-              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${isRecording ? 'bg-red-100 text-red-700' : 'bg-gray-100 text-gray-600'}`}>
+              <h2 className="text-lg font-bold text-fg">Browser Mic Mode</h2>
+              <span className={`text-xs font-semibold px-2 py-1 rounded-full ${isRecording ? 'bg-danger-tint text-danger-text' : 'bg-surface-2 text-fg-2'}`}>
                 {isRecording ? 'Recording' : 'Idle'}
               </span>
             </div>
-            <p className="text-sm text-gray-700 mb-4">
+            <p className="text-sm text-fg-2 mb-4">
               Use this in a normal browser when you want SpeechSign to listen directly through the device microphone.
             </p>
             <div className="flex flex-wrap gap-3">
               <button
                 onClick={isRecording ? stopRecording : () => startRecording()}
-                className={`px-5 py-2.5 rounded-full font-semibold transition-all ${
-                  isRecording ? 'bg-red-500 text-white' : 'bg-blue-600 text-white hover:bg-blue-700'
+                className={`min-h-[44px] rounded-full px-5 font-semibold transition-all ${
+                  isRecording
+                    ? 'bg-danger-fill text-white hover:brightness-110'
+                    : 'border border-line-strong bg-surface text-fg hover:bg-surface-2'
                 }`}
               >
-                {isRecording ? 'Stop Recording' : 'Start Recording'}
+                {isRecording ? 'Stop recording' : 'Start recording'}
               </button>
               <button
                 onClick={handleTranslate}
                 disabled={!transcript || loading}
-                className="px-5 py-2.5 bg-green-600 text-white rounded-lg font-semibold disabled:bg-gray-400 transition-all"
+                className="min-h-[44px] rounded-full bg-accent-fill px-5 font-semibold text-white transition-all hover:brightness-110 disabled:opacity-40"
               >
-                {loading ? 'Translating...' : 'Translate to Sign'}
+                {loading ? 'Translating…' : 'Translate to sign'}
               </button>
             </div>
             {error && (
-              <p className="text-red-500 text-sm mt-3">
+              <p className="mt-3 text-sm text-danger-text">
                 Mic error: {error === 'not-allowed' ? 'Microphone permission denied in this browser/webview. In Omi, use Omi App Mode instead of the web mic button.' : error}
               </p>
             )}
-            <div className="text-sm font-medium mt-4 text-gray-700">
-              Transcript: <span className="text-blue-600">{transcript || '...'}</span>
+            <div className="text-sm font-medium mt-4 text-fg-2">
+              Transcript: <span className="text-accent-text">{transcript || '...'}</span>
             </div>
           </div>
         </div>
@@ -185,18 +200,19 @@ export default function TranslationPage() {
                 src={poseUrl} 
                 style={{ width: '100%', height: '100%' }}
               ></pose-viewer>
-              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-6 py-2 rounded-full text-2xl font-black uppercase italic shadow-xl">
+              <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-accent-fill text-white px-6 py-2 rounded-full text-2xl font-black uppercase italic shadow-xl">
                 {currentGloss}
               </div>
             </>
           ) : (
             <div className="text-center px-6">
-              <p className="text-gray-400 text-lg mb-2">No translation loaded</p>
-              <p className="text-gray-500 text-sm">Speak through Omi, or use Browser Mic Mode and click Translate to Sign.</p>
+              <p className="mb-2 text-lg text-fg-2">No translation loaded</p>
+              <p className="text-sm text-fg-2">Speak through Omi, or use Browser Mic Mode and click Translate to sign.</p>
             </div>
           )}
         </div>
         )}
+        </div>
 
         {view === 'relay' && <RelayConsole />}
       </div>
