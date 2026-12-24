@@ -1,111 +1,54 @@
-# 🤟 SpeechSign: The Full-Loop Communication Bridge
+# SpeechSign
 
-SpeechSign is a real-time, AI-powered accessibility ecosystem designed to bridge the communication gap between the hearing and the Deaf/Hard-of-Hearing communities. 
+**A browser-based ASL ↔ English communication bridge.** SpeechSign gives Deaf and hard-of-hearing people and their hearing conversation partners a place to try speech-to-sign and two-way live relay.
 
-Unlike traditional captioning, SpeechSign provides a **Full-Loop experience**, transforming spoken language into visual signs and signed gestures back into spoken voice.
+## What works today
 
-## 🌟 The Vision: Full-Loop Accessibility
+- **Live two-way relay:** Sign-Speak `slr`, `asr`, and `slg` over a browser WebRTC session. Signs can become text and voice; speech can return as a signing avatar.
+- **Transcript to signing video:** Type or dictate a phrase, or receive a transcript from Omi. Sign-Speak generates a signing video asynchronously.
+- **Omi transcript webhook:** Omi posts transcript segments to SpeechSign; the open page picks up new transcripts and displays their signing output.
+- **Fallback pose renderer:** If Sign-Speak generation is not configured or unavailable, SpeechSign uses the existing SpeechSign `spoken_text_to_signed_pose` cloud function and renders its `.pose` output.
+- **Found 34:** Shown as a related direction in development; it is not wired into the live demo yet.
 
-Most accessibility tools are one-way. SpeechSign creates a bidirectional bridge:
+See [the landing-page research](docs/landing-page-research.md) for the UX references and [the sign-generation guide](docs/sign-generation.md) for the API and Omi flow.
 
-### 1. Hearing $\rightarrow$ Deaf (Speech-to-Sign)
-**Flow**: `Speaker` $\rightarrow$ `Omi (Global Capture)` $\rightarrow$ `TursoDB (State Bridge)` $\rightarrow$ `3D Translate Avatar`
-*   **Real-time Capture**: Integrated with **Omi's** plugin architecture to capture speech from any environment.
-*   **Low-Latency Bridge**: Uses **TursoDB** and **Drizzle ORM** to synchronize transcripts across the globe in <500ms.
-*   **Visual Expression**: Renders a high-fidelity 3D skeletal avatar that performs sign language in real-time.
+## Run locally
 
-### 2. Deaf $\rightarrow$ Hearing (Sign-to-Speech)
-**Flow**: `Signer` $\rightarrow$ `Webcam` $\rightarrow$ `NVIDIA LocateAnything` $\rightarrow$ `Browser TTS`
-*   **Visual Grounding**: Leverages **NVIDIA LocateAnything-3B** to recognize sign language gestures in a video stream.
-*   **Instant Translation**: Maps detected visual poses to textual meanings.
-*   **Voice Output**: Uses the Web Speech API to convert translated text into a natural spoken voice.
+Requirements: Node.js 20+, a Turso database, and (optionally) a Sign-Speak API key.
 
----
+```bash
+npm install
+npm run dev
+```
 
-## 🛠️ Technical Stack
+Set these in `.env`:
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Frontend** | `Next.js`, `Tailwind CSS` | High-performance UI and 3D avatar rendering |
-| **Database** | `TursoDB`, `Drizzle ORM` | Edge-optimized state management for real-time sync |
-| **AI (Vision)** | `NVIDIA LocateAnything` | Vision-Language grounding for gesture recognition |
-| **Capture** | `Omi Plugin` | Global, wearable-ready speech transcription |
-| **Avatar** | `Translate Avatar` | 3D skeletal sign language representation |
-| **Deployment** | `Vercel` | Serverless hosting for the interpretation bridge |
+```env
+TURSO_DATABASE_URL="your_url"
+TURSO_AUTH_TOKEN="your_token"
+SIGN_SPEAK_API_KEY="s8k_sk_..." # optional; IRIS is accepted as an alias
+SIGN_SPEAK_BETA=""              # optional: slr-continuous,sign-activity-detection
+```
 
----
+The Sign-Speak key is used only by server routes. Without it, transcript-to-sign falls back to the legacy pose endpoint and the WebRTC relay is clearly labeled as mock mode.
 
-## 🚀 Getting Started
+## Connect Omi
 
-### Prerequisites
-- Node.js 20+
-- TursoDB Account
-- NVIDIA GPU (for Sign-to-Speech local server)
+1. Install [SpeechSign from the Omi App Store](https://app.omi.me/my-apps/01KWRHPZCB704KG9W0RF2ZMDS2).
+2. Set the webhook URL to `https://speechsign.vercel.app/api/omi/interpret`.
+3. Select **Transcript Segment Processed** and start live listen.
+4. Keep the SpeechSign page open to receive new transcripts and render signing output.
 
-### Installation
-1. **Clone the repo**
-   ```bash
-   git clone https://github.com/palontologist/speechsign.git
-   cd speechsign
-   npm install
-   ```
+The webhook stores transcript text in Turso. The page then submits new text to Sign-Speak. This is a lightweight bridge, not a durable background job queue; see [the integration notes](docs/sign-generation.md#omi-webhook-flow).
 
-2. **Environment Setup**
-   Create a `.env` file in the root:
-   ```env
-   TURSO_DATABASE_URL="your_url"
-   TURSO_AUTH_TOKEN="your_token"
-   SIGN_SPEAK_API_KEY="s8k_sk_..."   # optional: enables live Two-way Relay mode (IRIS also accepted)
-   SIGN_SPEAK_BETA=""                # optional: slr-continuous,sign-activity-detection
-   ```
+## Safety and scope
 
-3. **Run the App**
-   ```bash
-   npm run dev
-   ```
+The current sign-language paths target ASL. Machine-generated sign output is assistive and may omit nuance; it is not a substitute for a qualified interpreter in high-stakes conversations.
 
-### Connecting Omi
-1. Install the SpeechSign app from the [Omi App Store](https://app.omi.me/my-apps/01KWRHPZCB704KG9W0RF2ZMDS2).
-2. Set the Webhook URL to: `https://speechsign.vercel.app/api/omi/interpret`.
-3. Set the Trigger to: `Transcript Segment Processed`.
+## Mobile relay
 
----
+The Android Capacitor shell adds a floating captions overlay. Build it with `RELAY_WEB_URL=<your-deploy-url> npx cap sync android`, then `cd android && ./gradlew assembleDebug`. See [docs/mobile.md](docs/mobile.md) for platform details.
 
-## 🔁 Two-way Relay mode
+## License
 
-The **Two-way Relay** tab adds a live conversation loop through the
-[Sign-Speak](https://docs.sign-speak.com) API:
-
-- **You sign** → camera → Sign-Speak `slr` → English text → text-to-speech
-- **They speak** → mic → Sign-Speak `asr` → English text → optional signing avatar (`slg`)
-
-Both directions share one realtime WebRTC session (`/api/signspeak/session`
-mints a short-lived client secret; the key stays server-side). The
-**muscle-memory phrasebook** plays common phrases directly without running
-recognition, so they cost no API seconds and keep working offline; hits and
-avoided recognition seconds are tracked locally.
-
-Without `SIGN_SPEAK_API_KEY` the tab runs in clearly-labelled mock mode, so the
-UI and phrase cache can be tested offline.
-
-### Floating over other apps
-
-- **Desktop:** the **Float** button opens an always-on-top Document
-  Picture-in-Picture window (Chrome, Edge or Firefox) that stays above Zoom,
-  Meet or any other app.
-- **Android:** the Capacitor shell in `android/` adds a native floating overlay
-  (bubble that expands into live captions with hold-to-sign controls). Build it
-  with `RELAY_WEB_URL=<your deploy URL> npx cap sync android` and
-  `cd android && ./gradlew assembleDebug`; see [docs/mobile.md](docs/mobile.md).
-
-The overlay is display-first during someone else's call: Android gives the call
-app priority over the microphone, so Relay cannot listen while Zoom/Meet owns
-the call. See [docs/mobile.md](docs/mobile.md) for the full platform matrix.
-
-## 📈 Roadmap
-- [ ] **Custom Sign Tuning**: Implementing LoRA fine-tuning on LocateAnything for specific regional sign dialects.
-- [ ] **Low-Latency Edge Rendering**: Moving the avatar rendering to the edge to reduce visual lag.
-- [ ] **Multi-User Rooms**: Enabling group conversations where multiple avatars sign simultaneously.
-
-## 📄 License
-Distributed under the MIT License. See `LICENSE` for more information.
+MIT. See `LICENSE`.

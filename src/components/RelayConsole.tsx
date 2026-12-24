@@ -104,7 +104,7 @@ function Pack({
   );
 }
 
-export default function RelayConsole() {
+export default function RelayConsole({ compact = false }: { compact?: boolean }) {
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [avatarEnabled, setAvatarEnabled] = useState(true);
   const [voice, setVoice] = useState('default-female');
@@ -283,14 +283,13 @@ export default function RelayConsole() {
   return (
     <section
       id="panel-relay"
-      role="tabpanel"
-      aria-labelledby="tab-relay"
-      className={`relay-enter mt-8 ${callMode ? 'mx-auto max-w-2xl' : ''}`}
+      aria-labelledby="relay-heading"
+      className={`relay-enter ${compact ? '' : 'mt-8'} ${callMode ? 'mx-auto max-w-2xl' : ''}`}
     >
       <div className="rounded-2xl border border-line bg-surface p-5 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold tracking-tight text-fg">Two-way Relay</h2>
+            <h2 id="relay-heading" className="text-lg font-bold tracking-tight text-fg">Two-way Relay</h2>
             <span
               className={`rounded-full px-2 py-1 text-xs font-semibold ${
                 relay.mock ? 'bg-warning-tint text-warning-text' : 'bg-accent-tint text-accent-text'
@@ -305,23 +304,27 @@ export default function RelayConsole() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={floatApp}
-              title="Float over other apps: Android overlay in the native build, always-on-top window on desktop"
-              className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
-            >
-              {overlayOn ? 'Hide overlay' : 'Float captions'}
-            </button>
-            {floatNote && <span className="text-xs text-fg-2">{floatNote}</span>}
-            <button
-              type="button"
-              onClick={() => setCallMode((v) => !v)}
-              aria-pressed={callMode}
-              className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
-            >
-              {callMode ? 'Exit call mode' : 'Call mode'}
-            </button>
+            {!compact && (
+              <>
+                <button
+                  type="button"
+                  onClick={floatApp}
+                  title="Float over other apps: Android overlay in the native build, always-on-top window on desktop"
+                  className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
+                >
+                  {overlayOn ? 'Hide overlay' : 'Float captions'}
+                </button>
+                {floatNote && <span className="text-xs text-fg-2">{floatNote}</span>}
+                <button
+                  type="button"
+                  onClick={() => setCallMode((v) => !v)}
+                  aria-pressed={callMode}
+                  className="min-h-[44px] rounded-lg border border-line-strong px-4 text-sm font-semibold text-fg-2 transition-colors hover:bg-surface-2 hover:text-fg"
+                >
+                  {callMode ? 'Exit call mode' : 'Call mode'}
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={() => void (active ? relay.disconnect() : relay.connect())}
@@ -374,6 +377,9 @@ export default function RelayConsole() {
                 </div>
               )}
             </div>
+            <p className="mt-2 text-xs leading-5 text-fg-2">
+              Sign input: frame your hands, then hold the button while signing. When sign detection is enabled, it can trigger automatically.
+            </p>
             <p
               aria-live="polite"
               className={`mt-3 min-h-[3rem] rounded-lg border border-dashed border-line-strong bg-surface-2 p-3 font-semibold text-fg ${
@@ -469,7 +475,7 @@ export default function RelayConsole() {
           </div>
         </div>
 
-        {!callMode && (
+        {!compact && !callMode && (
           <div className="mt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-bold tracking-tight text-fg">Muscle-memory phrasebook</h3>
@@ -498,7 +504,7 @@ export default function RelayConsole() {
           </div>
         )}
 
-        {!callMode && (
+        {!compact && !callMode && (
           <div className="mt-5 rounded-xl border border-line bg-surface-2 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

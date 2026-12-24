@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SpeechSign | Real-time Speech-to-Sign Interpretation",
-  description: "Bridging communication gaps with real-time speech-to-sign language interpretation powered by Omi.",
+  title: "SpeechSign — Conversation, both ways",
+  description: "A browser-based ASL and English communication bridge with a live Sign-Speak relay and Omi transcript-to-sign support.",
 };
 
 export default function RootLayout({

@@ -84,5 +84,5 @@ export function useSpeechRecognition() {
     }
   }, [getRecognition]);
 
-  return { transcript, isRecording, error, startRecording, stopRecording };
+  return { transcript, setTranscript, isRecording, error, startRecording, stopRecording };
 }
