@@ -2,6 +2,30 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/db';
 import { translations } from '@/db/schema';
 
+function extractTranscript(value: unknown): string | null {
+  if (typeof value === 'string') {
+    const text = value.trim();
+    return text || null;
+  }
+
+  if (Array.isArray(value)) {
+    const segments = value
+      .map(extractTranscript)
+      .filter((text): text is string => Boolean(text));
+    return segments.length ? segments.join(' ') : null;
+  }
+
+  if (!value || typeof value !== 'object') return null;
+
+  const body = value as Record<string, unknown>;
+  for (const key of ['transcript', 'text', 'transcript_segments', 'segments', 'segment', 'data']) {
+    const text = extractTranscript(body[key]);
+    if (text) return text;
+  }
+
+  return null;
+}
+
 export async function GET() {
   return NextResponse.json({ status: 'ok', message: 'Interpret route is reachable' });
 }
@@ -26,17 +50,12 @@ export async function POST(req: NextRequest) {
     try {
       const body = await req.json();
       console.log('[Omi Webhook] Received JSON payload:', JSON.stringify(body, null, 2));
-      
-      const transcript = 
-        body.transcript || 
-        body.text || 
-        body.segment?.text || 
-        body.data?.transcript;
+
+      // Omi's real-time transcript webhook sends an array of segments. Memory
+      // triggers send an object containing transcript_segments instead.
+      const transcript = extractTranscript(body);
 
       if (!transcript) {
-        await db.insert(translations).values({
-          transcript: `DEBUG: JSON received but no text found.`,
-        });
         return NextResponse.json({ error: 'Missing transcript' }, { status: 400 });
       }
 
